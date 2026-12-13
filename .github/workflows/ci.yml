@@ -1,13 +1,15 @@
 name: CI
 
 # Runs for pull requests (created, new commits pushed, reopened) and for pushes to main.
-# release.yml calls it as a reusable workflow before it creates a release.
+# release.yml starts it manually (workflow_dispatch) for the release pull request, because
+# pull requests created with the GITHUB_TOKEN do not trigger the pull_request event.
+# The run attaches the check `code-test` to the branch head, so the required check is satisfied.
 on:
   pull_request:
     types: [opened, synchronize, reopened]
   push:
     branches: [main]
-  workflow_call:
+  workflow_dispatch:
 
 permissions:
   contents: read

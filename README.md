@@ -156,10 +156,12 @@ The data repository builds and deploys the site, for example with a workflow tha
 
 ## Development workflow and releases
 
-- `.github/workflows/ci.yml` runs lint, format check and tests with coverage for pull requests and pushes to `main`. The coverage summary is shown in the job summary and as a comment on same-repository pull requests; no coverage minimum is enforced. It is also a reusable workflow (`workflow_call`). Recommended: require the status check `code-test` for `main`.
+- `.github/workflows/ci.yml` runs lint, format check and tests with coverage for pull requests and pushes to `main`. The coverage summary is shown in the job summary and as a comment on same-repository pull requests; no coverage minimum is enforced. It can also be started manually (`workflow_dispatch`), which `release.yml` uses. Recommended: require the status check `code-test` for `main`.
 - The version is stored in `pyproject.toml` (`version`). Do not edit it by hand: the release workflow does.
-- **Release:** *Actions → Release → Run workflow* on `main`, choose `patch`, `minor` or `major`. `.github/workflows/release.yml` first runs `ci.yml`, then bumps the version with `uv version --bump` (this also updates `uv.lock`), builds wheel and sdist, commits `Release vX.Y.Z` to `main`, creates the tag `vX.Y.Z` and a GitHub release with generated notes and the build artifacts attached. Commit and tag are pushed atomically.
-- **Branch protection:** if `main` is protected, the release workflow's push needs a bypass (rulesets: add *GitHub Actions* as bypass actor), or the push is rejected and nothing is released.
+- **Release:** two steps, no bypass of the branch protection and no extra secrets needed.
+  1. *Actions → Release → Run workflow* on `main`, choose `patch`, `minor` or `major`. `.github/workflows/release.yml` bumps the version with `uv version --bump` (this also updates `uv.lock`), pushes the branch `release/vX.Y.Z`, opens the pull request `Release vX.Y.Z` and starts `ci.yml` on that branch. Pull requests created with the `GITHUB_TOKEN` do not trigger the `pull_request` event, so this explicit start is what delivers the required check `code-test` to the pull request.
+  2. Merge the pull request when `code-test` is green. The push to `main` makes the same workflow build wheel and sdist, create the tag `vX.Y.Z` on the merge commit and publish a GitHub release with generated notes and the build artifacts. Pushes that do not come from a merged `release/v*` pull request are ignored.
+- **One-time setup:** enable *Settings → Actions → General → Allow GitHub Actions to create and approve pull requests*. Optionally enable *Automatically delete head branches* so the release branch disappears after the merge. If the check does not show up on the release pull request, close and reopen it, which starts `ci.yml` through the `pull_request` trigger.
 - Data repositories pin the tag, see [Using pytasting in a data repository](#using-pytasting-in-a-data-repository).
 
 ## Architecture and outlook
