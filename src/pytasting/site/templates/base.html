@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ t('site.title') }}{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static/style.css') }}">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="{{ url_for(lang ~ '/') }}">{{ t('site.title') }}</a>
+    <nav>
+      <a href="{{ url_for(lang ~ '/') }}">{{ t('nav.home') }}</a>
+      <a href="{{ url_for(lang ~ '/stats/') }}">{{ t('nav.stats') }}</a>
+      {% if languages|length > 1 %}
+      <span class="langs">
+        {% for l in languages %}
+        <a href="{{ url_for(l ~ '/' ~ page_path) }}"{% if l == lang %} aria-current="true"{% endif %}>{{ l }}</a>
+        {% endfor %}
+      </span>
+      {% endif %}
+    </nav>
+  </header>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+  <footer>
+    <p>{{ t('footer.generated') }}</p>
+    <p>
+      <a href="{{ url_for(lang ~ '/imprint/') }}">{{ t('footer.imprint') }}</a>
+      · <a href="{{ url_for(lang ~ '/privacy/') }}">{{ t('footer.privacy') }}</a>
+    </p>
+    <p class="app-info">
+      {% set app_label = 'pytasting' ~ (' v' ~ app_version if app_version != 'unknown' else '') %}
+      {% if project_url %}<a href="{{ project_url }}">{{ app_label }}</a>{% else %}{{ app_label }}{% endif %}
+    </p>
+  </footer>
+</body>
+</html>

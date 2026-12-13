@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ t('imprint.heading') }} – {{ t('site.title') }}{% endblock %}
+{% block content %}
+<h1>{{ t('imprint.heading') }}</h1>
+{% if imprint.missing() %}
+<p class="muted">{{ t('imprint.not_configured') }}</p>
+{% else %}
+<h2>{{ t('imprint.provider') }}</h2>
+<p>
+  {{ imprint.name }}
+  {% for line in imprint.address_lines %}
+  <br>{{ line }}
+  {% endfor %}
+</p>
+<h2>{{ t('imprint.contact') }}</h2>
+<p>
+  {{ t('imprint.email') }}: <a href="mailto:{{ imprint.email }}">{{ imprint.email }}</a>
+  {% if imprint.phone %}
+  <br>{{ t('imprint.phone') }}: {{ imprint.phone }}
+  {% endif %}
+</p>
+{% endif %}
+{% endblock %}

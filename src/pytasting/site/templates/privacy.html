@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ t('privacy.heading') }} – {{ t('site.title') }}{% endblock %}
+{% block content %}
+<h1>{{ t('privacy.heading') }}</h1>
+<p>{{ t('privacy.intro') }}</p>
+
+<h2>{{ t('privacy.controller.heading') }}</h2>
+{% if imprint.missing() %}
+<p class="muted">{{ t('imprint.not_configured') }}</p>
+{% else %}
+<p>
+  {{ imprint.name }}
+  {% for line in imprint.address_lines %}
+  <br>{{ line }}
+  {% endfor %}
+  <br>{{ t('imprint.email') }}: <a href="mailto:{{ imprint.email }}">{{ imprint.email }}</a>
+</p>
+{% endif %}
+
+<h2>{{ t('privacy.hosting.heading') }}</h2>
+<p>{{ t('privacy.hosting.provider') }}</p>
+<p>{{ t('privacy.hosting.logs') }}</p>
+<p>{{ t('privacy.hosting.transfer') }}</p>
+<p>{{ t('privacy.hosting.more') }} <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">{{ t('privacy.hosting.link') }}</a></p>
+
+<h2>{{ t('privacy.no_tracking.heading') }}</h2>
+<p>{{ t('privacy.no_tracking.text') }}</p>
+
+<h2>{{ t('privacy.links.heading') }}</h2>
+<p>{{ t('privacy.links.text') }}</p>
+
+<h2>{{ t('privacy.contact.heading') }}</h2>
+<p>{{ t('privacy.contact.text') }}</p>
+
+<h2>{{ t('privacy.rights.heading') }}</h2>
+<p>{{ t('privacy.rights.text') }}</p>
+<p>{{ t('privacy.rights.complaint') }}</p>
+{% endblock %}
