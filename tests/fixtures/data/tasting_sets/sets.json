@@ -1,0 +1,37 @@
+[
+  {
+    "_id": "set-a",
+    "names": { "de": "Set A" },
+    "members": [
+      { "member_id": "1", "spirit_id": "ardbeg-10" },
+      { "member_id": "2", "spirit_id": "no-entry" },
+      { "member_id": "3", "spirit_id": "matches" },
+      { "member_id": "4", "spirit_id": "bad-category" },
+      { "member_id": "5", "spirit_id": "bad-distillery" },
+      { "member_id": "6", "spirit_id": "ghost" }
+    ]
+  },
+  {
+    "_id": "set-b",
+    "names": { "de": "Set B" },
+    "members": [
+      { "member_id": "1", "spirit_id": "ardbeg-10" },
+      { "member_id": "1", "spirit_id": "ardbeg-10" }
+    ]
+  },
+  {
+    "_id": "set-c",
+    "names": { "de": "Set C (duplicate group_id)" },
+    "groups": [
+      { "group_id": "g", "names": { "de": "G1" }, "members": [{ "member_id": "1", "spirit_id": "ardbeg-10" }] },
+      { "group_id": "g", "names": { "de": "G2" }, "members": [{ "member_id": "2", "spirit_id": "ardbeg-10" }] }
+    ]
+  },
+  {
+    "_id": "set-d",
+    "names": { "de": "Set D (valid, grouped)" },
+    "groups": [
+      { "group_id": "g", "names": { "de": "G" }, "members": [{ "member_id": "1", "spirit_id": "ardbeg-10" }] }
+    ]
+  }
+]

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% from "_stats_macros.html" import report_grid with context %}
+{% block title %}{{ localized_text(tasting_set.names) }} – {{ t('site.title') }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for(lang ~ '/') }}">← {{ t('set.back') }}</a></p>
+<h1>{{ localized_text(tasting_set.names) }}</h1>
+{% if tasting_set.is_grouped %}
+{% set group_count = groups|length %}
+{% set suffix = '_one' if group_count == 1 else '' %}
+<p class="muted structure">
+  {% if group_size %}
+  {{ t('set.structure_equal' ~ suffix, groups=group_count, size=group_size) }}
+  {% else %}
+  {{ t('set.structure' ~ suffix, groups=group_count) }}
+  {% endif %}
+</p>
+{% endif %}
+<table class="members">
+  <thead>
+    <tr>
+      <th>{{ t('table.number') }}</th>
+      <th>{{ t('table.spirit') }}</th>
+      <th>{{ t('table.category') }}</th>
+      <th>{{ t('table.distillery') }}</th>
+      <th>{{ t('table.country') }}</th>
+      <th>{{ t('table.region') }}</th>
+      <th class="num">{{ t('table.abv') }}</th>
+      <th>{{ t('table.link') }}</th>
+    </tr>
+  </thead>
+  {% for g in groups %}
+  <tbody{% if g.group %} id="group-{{ g.group.group_id }}" class="group"{% endif %}>
+    {% if g.group %}
+    <tr class="group-header">
+      <th colspan="8" scope="colgroup">
+        <span class="group-name">{{ localized_text(g.group.names) }}</span>
+        <span class="group-size">{{ t('index.bottles', count=g.members|length) }}</span>
+        {% if g.group.description %}
+        <span class="group-description">{{ localized_text(g.group.description) }}</span>
+        {% endif %}
+      </th>
+    </tr>
+    {% endif %}
+    {% for m in g.members %}
+    <tr id="member-{{ m.member_id }}">
+      <td class="nr">{{ m.member_id }}</td>
+      <td>{{ m.spirit.label }}</td>
+      <td>{{ category_name(m.category) }}</td>
+      <td>
+        {% if m.distillery %}{{ m.distillery_label }}{% else %}<em title="{{ t('table.distillery_without_entry') }}">{{ m.distillery_label }}</em>{% endif %}
+      </td>
+      <td>{% if m.country %}{{ country_name(m.country) }}{% else %}–{% endif %}</td>
+      <td>{% if m.region %}{{ m.region }}{% else %}–{% endif %}</td>
+      <td class="num">{{ format_abv(m.spirit.abv) }}</td>
+      <td>{% if m.spirit.url %}<a href="{{ m.spirit.url }}" rel="noopener">↗</a>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+  {% endfor %}
+</table>
+<h2>{{ t('set.heading_stats') }}</h2>
+{{ report_grid(report) }}
+{% endblock %}
