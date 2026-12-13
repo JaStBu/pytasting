@@ -1,8 +1,16 @@
 name: Release
 
-# Manual release: bumps the version in pyproject.toml (and uv.lock), commits it to main,
-# tags the commit as vX.Y.Z and creates a GitHub release with wheel and sdist attached.
-# Run it from the Actions tab and pick the part of the version to bump.
+# Two-step release that works with a protected `main` (pull request and required check `code-test`)
+# and needs no extra secrets:
+#
+# 1. Run this workflow manually (Actions -> Release -> Run workflow) and pick the part of the
+#    version to bump. It opens the pull request "Release vX.Y.Z" from the branch
+#    `release/vX.Y.Z` (version bump in pyproject.toml and uv.lock) and starts ci.yml on that branch.
+# 2. Merge the pull request once `code-test` is green. The push to `main` then tags the merge
+#    commit as vX.Y.Z and creates the GitHub release with wheel and sdist attached.
+#
+# Needs "Allow GitHub Actions to create and approve pull requests" in
+# Settings -> Actions -> General.
 on:
   workflow_dispatch:
     inputs:
@@ -14,6 +22,8 @@ on:
           - minor
           - major
         default: patch
+  push:
+    branches: [main]
 
 permissions:
   contents: read
@@ -23,19 +33,15 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Lint, format check and tests of the current main must pass before anything is released.
-  ci:
-    if: github.ref == 'refs/heads/main'
-    uses: ./.github/workflows/ci.yml
-    permissions:
-      contents: read
-      pull-requests: write
-
-  release:
-    needs: ci
+  prepare:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
-      contents: write # push the version commit and the tag, create the release
+      contents: write # push the release branch
+      pull-requests: write # open the pull request
+      actions: write # start ci.yml on the release branch
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -49,23 +55,62 @@ jobs:
           uv version --bump "$BUMP" --no-sync
           echo "version=$(uv version --short)" >> "$GITHUB_OUTPUT"
 
-      - name: Build
-        run: uv build
-
-      # Pushing the commit and the tag together is atomic: if main moved in the meantime
-      # or the tag exists, nothing is pushed. The push needs a bypass if main is protected.
-      - name: Commit and tag
+      - name: Create release branch and pull request
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
+          BRANCH="release/v$VERSION"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
           git commit -am "Release v$VERSION"
-          git tag "v$VERSION"
-          git push --atomic origin HEAD:main "v$VERSION"
+          git push origin "$BRANCH"
+          gh pr create --base main --head "$BRANCH" --title "Release v$VERSION" \
+            --body "Bumps the version to $VERSION. Merging this pull request tags \`v$VERSION\` and creates the GitHub release."
+          # Pull requests created with the GITHUB_TOKEN start no workflows (except workflow_dispatch),
+          # so the required check is started explicitly.
+          gh workflow run ci.yml --ref "$BRANCH"
 
-      - name: Create GitHub release
+  release:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the tag and the release
+      pull-requests: read # find the merged pull request of the commit
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # Only the merge of a release pull request (same-repository branch `release/v*`) is a release.
+      # Every other push to main, including the first version 0.4.0, is ignored.
+      - name: Find release pull request
+        id: pr
+        run: |
+          BRANCH=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
+            --jq "[.[] | select(.head.repo.full_name == \"$GITHUB_REPOSITORY\" and (.head.ref | startswith(\"release/v\")))][0].head.ref // empty")
+          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: steps.pr.outputs.branch != ''
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        if: steps.pr.outputs.branch != ''
+
+      - name: Check version
+        id: version
+        if: steps.pr.outputs.branch != ''
         env:
-          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ steps.pr.outputs.branch }}
+        run: |
+          VERSION=$(uv version --short)
+          test "$BRANCH" = "release/v$VERSION" || { echo "::error::Branch $BRANCH does not match version $VERSION"; exit 1; }
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        if: steps.pr.outputs.branch != ''
+        run: uv build
+
+      - name: Create tag and GitHub release
+        if: steps.pr.outputs.branch != ''
+        env:
           VERSION: ${{ steps.version.outputs.version }}
-        run: gh release create "v$VERSION" dist/* --title "v$VERSION" --generate-notes --verify-tag
+        run: gh release create "v$VERSION" dist/* --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes
