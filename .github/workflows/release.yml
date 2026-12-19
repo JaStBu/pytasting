@@ -6,8 +6,9 @@ name: Release
 # 1. Run this workflow manually (Actions -> Release -> Run workflow) and pick the part of the
 #    version to bump. It opens the pull request "Release vX.Y.Z" from the branch
 #    `release/vX.Y.Z` (version bump in pyproject.toml and uv.lock) and starts ci.yml on that branch.
-# 2. Merge the pull request once `code-test` is green. The push to `main` then tags the merge
-#    commit as vX.Y.Z and creates the GitHub release with wheel and sdist attached.
+# 2. Merge the pull request once `code-test` is green. After the `secops` workflow succeeds on
+#    the push to `main`, this workflow tags the merge commit as vX.Y.Z and creates the GitHub
+#    release with wheel, sdist, and product SBOM attached.
 #
 # Needs "Allow GitHub Actions to create and approve pull requests" in
 # Settings -> Actions -> General.
@@ -22,8 +23,9 @@ on:
           - minor
           - major
         default: patch
-  push:
-    branches: [main]
+  workflow_run:
+    workflows: ["secops"]
+    types: [completed]
 
 permissions:
   contents: read
@@ -72,25 +74,45 @@ jobs:
           gh workflow run ci.yml --ref "$BRANCH"
 
   release:
-    if: github.event_name == 'push'
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main'
     runs-on: ubuntu-latest
     permissions:
       contents: write # create the tag and the release
+      actions: read # download the SecOps artifact
       pull-requests: read # find the merged pull request of the commit
     env:
       GH_TOKEN: ${{ github.token }}
+      TARGET_SHA: ${{ github.event.workflow_run.head_sha }}
+      SECOPS_RUN_ID: ${{ github.event.workflow_run.id }}
     steps:
       # Only the merge of a release pull request (same-repository branch `release/v*`) is a release.
       # Every other push to main, including the first version 0.4.0, is ignored.
       - name: Find release pull request
         id: pr
         run: |
-          BRANCH=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
+          BRANCH=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TARGET_SHA/pulls" \
             --jq "[.[] | select(.head.repo.full_name == \"$GITHUB_REPOSITORY\" and (.head.ref | startswith(\"release/v\")))][0].head.ref // empty")
           echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         if: steps.pr.outputs.branch != ''
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Download product SBOM
+        if: steps.pr.outputs.branch != ''
+        run: |
+          gh run download "$SECOPS_RUN_ID" \
+            --name secops-results \
+            --dir secops-results
+          test -s secops-results/sbom/product.cdx.json || {
+            echo "::error::Product SBOM is missing from the secops-results artifact"
+            exit 1
+          }
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         if: steps.pr.outputs.branch != ''
@@ -113,4 +135,10 @@ jobs:
         if: steps.pr.outputs.branch != ''
         env:
           VERSION: ${{ steps.version.outputs.version }}
-        run: gh release create "v$VERSION" dist/* --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes
+        run: |
+          gh release create "v$VERSION" \
+            dist/* \
+            secops-results/sbom/product.cdx.json \
+            --target "$TARGET_SHA" \
+            --title "v$VERSION" \
+            --generate-notes
