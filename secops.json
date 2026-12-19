@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "hub": {
+    "ref": "v1",
+    "central": true
+  },
+  "sbom": {
+    "sources": [
+      {
+        "id": "pytasting",
+        "type": "python-uv",
+        "path": ".",
+        "scopes": {
+          "product": {
+            "dependencies": true
+          },
+          "dev": {
+            "groups": ["dev"]
+          }
+        }
+      },
+      {
+        "id": "pipelines",
+        "type": "github-workflows",
+        "scope": "ci",
+        "actions": true,
+        "images": true,
+        "scan_image_contents": true
+      }
+    ]
+  },
+  "foss": {
+    "enabled": true,
+    "fail_on": "deny",
+    "fail_on_push": false,
+    "policy": {
+      "product": {
+        "categories": { "weak-copyleft": "allow" },
+        "licenses": { "LGPL-3.0-only": "warn" },
+        "unknown": "deny"
+      }
+    }
+  },
+  "cve": {
+    "enabled": true,
+    "fail_on_severity": { "product": "high", "dev": "high", "ci": "high" },
+    "fail_on_push": false,
+    "only_fixed": false
+  }
+}
