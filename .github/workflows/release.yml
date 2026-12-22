@@ -23,6 +23,10 @@ on:
           - minor
           - major
         default: patch
+      prerelease:
+        description: When already on an RC, true advances rcN and false stabilizes its base; bump is ignored either way.
+        type: boolean
+        default: false
   workflow_run:
     workflows: ["secops"]
     types: [completed]
@@ -53,8 +57,25 @@ jobs:
         id: version
         env:
           BUMP: ${{ inputs.bump }}
+          PRERELEASE: ${{ inputs.prerelease }}
         run: |
-          uv version --bump "$BUMP" --no-sync
+          VERSION=$(uv version --short)
+          if [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+rc[1-9][0-9]*$ ]]; then
+            if [[ "$PRERELEASE" == "true" ]]; then
+              uv version --bump rc --no-sync
+            else
+              uv version --bump stable --no-sync
+            fi
+          elif [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            if [[ "$PRERELEASE" == "true" ]]; then
+              uv version --bump "$BUMP" --bump rc --no-sync
+            else
+              uv version --bump "$BUMP" --no-sync
+            fi
+          else
+            echo "::error::Unsupported version '$VERSION'; expected a stable X.Y.Z version or an RC version X.Y.ZrcN"
+            exit 1
+          fi
           echo "version=$(uv version --short)" >> "$GITHUB_OUTPUT"
 
       - name: Create release branch and pull request
@@ -136,9 +157,14 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
+          PRERELEASE_ARGS=()
+          if [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+rc[1-9][0-9]*$ ]]; then
+            PRERELEASE_ARGS+=(--prerelease)
+          fi
           gh release create "v$VERSION" \
             dist/* \
             secops-results/sbom/product.cdx.json \
             --target "$TARGET_SHA" \
             --title "v$VERSION" \
-            --generate-notes
+            --generate-notes \
+            "${PRERELEASE_ARGS[@]}"
