@@ -3,7 +3,8 @@ name: CI
 # Runs for pull requests (created, new commits pushed, reopened) and for pushes to main.
 # release.yml starts it manually (workflow_dispatch) for the release pull request, because
 # pull requests created with the GITHUB_TOKEN do not trigger the pull_request event.
-# The run attaches the check `code-test` to the branch head, so the required check is satisfied.
+# The run attaches the check `code-test` and the `sast / *` checks to the branch head, so the
+# required checks (`code-test`, `sast / report`) are satisfied.
 on:
   pull_request:
     types: [opened, synchronize, reopened]
@@ -27,12 +28,6 @@ jobs:
 
       - name: Install dependencies
         run: uv sync --locked
-
-      - name: Lint
-        run: uv run ruff check
-
-      - name: Check formatting
-        run: uv run ruff format --check
 
       # Coverage is reported in the job summary and pull request comment; no coverage threshold is enforced.
       - name: Unit tests
@@ -58,3 +53,12 @@ jobs:
         uses: marocchino/sticky-pull-request-comment@c3e6139e1aa911ef0265c0fbefdcf036f68acdfe # v4.0.2
         with:
           path: code-coverage-results.md
+
+  sast:
+    # Reusable sast-hub workflow: ruff, ruff-format, mypy (src) and semgrep, configured in sast.json.
+    # The secret SAST_HUB_TOKEN provides read access to the private JaStBu/sast-hub repository.
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: JaStBu/sast-hub/.github/workflows/sast.yml@1e0dec3ded6f323dd4a50d0fe404539e9d00595a # v1.1.1
+    secrets: inherit

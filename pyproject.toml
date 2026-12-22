@@ -22,7 +22,6 @@ pytasting = "pytasting.cli:main"
 dev = [
     "pytest>=8",
     "pytest-cov>=7",
-    "ruff>=0.6",
 ]
 
 [build-system]
@@ -38,10 +37,3 @@ packages = ["src/pytasting"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
-
-[tool.ruff]
-line-length = 100
-src = ["src", "tests"]
-
-[tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B"]

@@ -14,11 +14,14 @@ Requires [uv](https://docs.astral.sh/uv/).
 uv sync                       # install dependencies
 uv run pytest                 # run the tests
 uv run pytest --cov=pytasting --cov-report=term-missing  # tests with coverage
-uv run ruff check && uv run ruff format --check          # lint and format check
+uvx --from git+https://github.com/JaStBu/sast-hub@v1 sast-hub run        # lint, format, types, security
+uvx --from git+https://github.com/JaStBu/sast-hub@v1 sast-hub run --fix  # ruff fixes and formatting
 uv run pytasting validate --data tests/fixtures/data     # try the CLI on the test data
 ```
 
 The tests only use data from `tests/` (`tmp_path`, `tests/fixtures/data`).
+
+The checks come from the central [sast-hub](https://github.com/JaStBu/sast-hub) (private, `JaStBu/sast-hub`): ruff, ruff-format, mypy and semgrep, configured in `sast.json`. Running it locally needs HTTPS git access to the private repository. semgrep needs Docker, Podman or Colima; on Intel Macs it cannot run locally, so use `--only ruff,ruff-format,mypy` there (semgrep then runs in CI only). The effective tool configs are written to `.sast-hub/` (ignored by git).
 
 ## Commands
 
@@ -156,7 +159,7 @@ The data repository builds and deploys the site, for example with a workflow tha
 
 ## Development workflow and releases
 
-- `.github/workflows/ci.yml` runs lint, format check and tests with coverage for pull requests and pushes to `main`. The coverage summary is shown in the job summary and as a comment on same-repository pull requests; no coverage minimum is enforced. It can also be started manually (`workflow_dispatch`), which `release.yml` uses. Recommended: require the status check `code-test` for `main`.
+- `.github/workflows/ci.yml` runs tests with coverage (`code-test`) and the job `sast` for pull requests and pushes to `main`. The `sast` job calls the reusable sast-hub workflow (ruff, ruff-format, mypy on `src`, semgrep; config in `sast.json`). The coverage summary is shown in the job summary and as a comment on same-repository pull requests; no coverage minimum is enforced. It can also be started manually (`workflow_dispatch`), which `release.yml` uses. Required status checks for `main`: `code-test` and `sast / report`.
 - The version is stored in `pyproject.toml` (`version`). Do not edit it by hand: the release workflow does.
 - **Release:** two steps, no bypass of the branch protection and no extra secrets needed.
   1. *Actions → Release → Run workflow* on `main`, choose `patch`, `minor` or `major` and optionally check `prerelease` (default: unchecked).
@@ -165,9 +168,9 @@ The data repository builds and deploys the site, for example with a workflow tha
      - Existing RC, checked: increment only the RC number, e.g. `1.1.0rc1` → `1.1.0rc2`.
      - Existing RC, unchecked: stabilize the same base version, e.g. `1.1.0rc2` → `1.1.0`.
      - For an existing RC, the selected `patch`/`minor`/`major` bump is ignored in either checkbox state. RC versions use PEP 440 (`1.1.0rc1`), not SemVer notation (`1.1.0-rc.1`); the RC branch and tag include `rcN` (for example `release/v1.1.0rc1` and `v1.1.0rc1`), and the GitHub release is marked as a pre-release.
-     The workflow updates `pyproject.toml` and `uv.lock`, pushes the corresponding `release/vX.Y.Z` branch, opens the pull request `Release vX.Y.Z` and starts `ci.yml` on that branch. Pull requests created with the `GITHUB_TOKEN` do not trigger the `pull_request` event, so this explicit start is what delivers the required check `code-test` to the pull request.
-  2. Merge the pull request when `code-test` is green. The push to `main` makes the same workflow build wheel and sdist, create the tag `vX.Y.Z` on the merge commit and publish a GitHub release with generated notes and the build artifacts. Pushes that do not come from a merged `release/v*` pull request are ignored.
-- **One-time setup:** enable *Settings → Actions → General → Allow GitHub Actions to create and approve pull requests*. Optionally enable *Automatically delete head branches* so the release branch disappears after the merge. If the check does not show up on the release pull request, close and reopen it, which starts `ci.yml` through the `pull_request` trigger.
+     The workflow updates `pyproject.toml` and `uv.lock`, pushes the corresponding `release/vX.Y.Z` branch, opens the pull request `Release vX.Y.Z` and starts `ci.yml` on that branch. Pull requests created with the `GITHUB_TOKEN` do not trigger the `pull_request` event, so this explicit start is what delivers the required checks `code-test` and `sast / report` to the pull request.
+  2. Merge the pull request when `code-test` and `sast / report` are green. The push to `main` makes the same workflow build wheel and sdist, create the tag `vX.Y.Z` on the merge commit and publish a GitHub release with generated notes and the build artifacts. Pushes that do not come from a merged `release/v*` pull request are ignored.
+- **One-time setup:** enable *Settings → Actions → General → Allow GitHub Actions to create and approve pull requests*. Optionally enable *Automatically delete head branches* so the release branch disappears after the merge. If the check does not show up on the release pull request, close and reopen it, which starts `ci.yml` through the `pull_request` trigger. Add the repository secret `SAST_HUB_TOKEN` (fine-grained PAT, only `JaStBu/sast-hub`, *Contents: Read-only*) under *Settings → Secrets and variables → Actions*; the `sast` job needs it to read the private hub repository.
 - Data repositories pin the tag, see [Using pytasting in a data repository](#using-pytasting-in-a-data-repository).
 
 ## Architecture and outlook

@@ -9,7 +9,7 @@ Python library and CLI for documenting tasting sets (e.g. advent calendars): val
 
 ## Agent profile
 
-- Checks: `uv run pytest`; `uv run ruff check`; `uv run ruff format --check`
+- Checks: `uv run pytest`; `uvx --from git+https://github.com/JaStBu/sast-hub@v1 sast-hub run` (add `--only ruff,ruff-format,mypy` without Docker on Intel Macs)
 - Plans: `docs/plans/<slug>.md`
 - Architecture: `docs/IMPLEMENTATION_PLAN.md` (living overview; update after each feature)
 - Content language: English

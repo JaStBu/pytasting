@@ -228,3 +228,4 @@ schemas/
 .vscode/
 cobertura.xml
 code-coverage-results.md
+.sast-hub/

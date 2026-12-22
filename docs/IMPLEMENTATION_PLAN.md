@@ -122,9 +122,9 @@ Dasselbe Set mit optionalen Gruppen (statt `members` steht `groups`):
 1. `pyproject.toml` anlegen:
    - uv, Python 3.12 oder neuer, src-Layout.
    - Abhängigkeiten: `pydantic>=2`, `jinja2`, `babel`, `pycountry` (ISO-3166-2-Regionen).
-   - Entwicklungs-Abhängigkeiten: `pytest`, `ruff`.
+   - Entwicklungs-Abhängigkeiten: `pytest`, `pytest-cov`; ruff, mypy und semgrep kommen über sast-hub (`sast.json`).
    - Einstiegspunkt: `pytasting = pytasting.cli:main`.
-   - Konfiguration für ruff und pytest (`testpaths = ["tests"]`).
+   - Konfiguration nur für pytest (`testpaths = ["tests"]`).
    - Dazu eine `.gitignore` mit mindestens `dist/`, `.venv/`, `__pycache__/` und `.pytest_cache/`.
 2. Ordnerstruktur:
    ```
@@ -332,11 +332,10 @@ F. **Tests:** `tests/test_groups.py` (Modell, Laden, Catalog, Statistik, Seite),
       1. `actions/checkout`
       2. `astral-sh/setup-uv`
       3. `uv sync`
-      4. `uv run ruff check`
-      5. `uv run ruff format --check`
-      6. `uv run pytest --cov=pytasting --cov-report=term-missing --cov-report=markdown-append:$GITHUB_STEP_SUMMARY`: zeigt die Coverage-Tabelle in der Job-Summary; kein Mindestwert.
-      7. `uv run pytasting validate`: Warnungen erscheinen als Annotation, der Job bleibt grün.
-      8. `uv run pytasting build --out dist` als Probe-Build.
+      4. `uv run pytest --cov=pytasting --cov-report=term-missing --cov-report=markdown-append:$GITHUB_STEP_SUMMARY`: zeigt die Coverage-Tabelle in der Job-Summary; kein Mindestwert.
+      5. `uv run pytasting validate`: Warnungen erscheinen als Annotation, der Job bleibt grün.
+      6. `uv run pytasting build --out dist` als Probe-Build.
+    - Job `sast`: wiederverwendbarer sast-hub-Workflow (ruff, ruff-format, mypy auf `src`, semgrep), Konfiguration in `sast.json`.
 21. `.github/workflows/pages.yml`:
     - Läuft bei `push` auf `main` und lässt sich zusätzlich von Hand starten (`workflow_dispatch`).
     - Berechtigungen: `contents: read`, `pages: write`, `id-token: write`.
@@ -365,7 +364,8 @@ F. **Tests:** `tests/test_groups.py` (Modell, Laden, Catalog, Statistik, Seite),
 
 Alle Dateien sind neu.
 
-- `pyproject.toml` – Abhängigkeiten, Einstiegspunkt, Konfiguration für ruff und pytest
+- `pyproject.toml` – Abhängigkeiten, Einstiegspunkt, Konfiguration für pytest (ohne ruff)
+- `sast.json` – Konfiguration für sast-hub (ruff, ruff-format, mypy, semgrep)
 - `src/pytasting/models.py` – `Document`, `Category`, `Distillery`, `Spirit`, `SetMember`, `TastingSet`
 - `src/pytasting/repository/base.py` – Protocol `Repository`, `COLLECTIONS`
 - `src/pytasting/repository/json_repository.py` – `JsonRepository`
@@ -380,7 +380,7 @@ Alle Dateien sind neu.
 
 ## Verification
 
-1. `uv run pytest` ist grün und `uv run ruff check` ohne Befunde. `uv run pytest --cov=pytasting --cov-report=term-missing` zeigt zusätzlich eine Coverage-Tabelle mit `TOTAL`-Zeile.
+1. `uv run pytest` ist grün und `uvx --from git+https://github.com/JaStBu/sast-hub@v1 sast-hub run` ohne Befunde. `uv run pytest --cov=pytasting --cov-report=term-missing` zeigt zusätzlich eine Coverage-Tabelle mit `TOTAL`-Zeile.
 2. Validierung:
    - `uv run pytasting validate --data tests/fixtures/data` liefert genau die erwarteten Issue-Codes.
    - Gegen `data/` gibt es keine Fehler (die Anzahl der Warnungen hängt vom aktuellen Datenstand ab, es wird nicht per Test festgeschrieben).
@@ -404,7 +404,7 @@ Alle Dateien sind neu.
 - Kategorien (Art des Schnapses) sind eine eigene Collection mit lokalisierten Namen.
 - Die Statistik wird vorab gerendert, pro Set und gesamt. Eine freie Auswahl von Sets kommt erst mit der dynamischen App.
 - Mehrsprachigkeit ist technisch vorbereitet, gebaut wird in v1 nur Deutsch.
-- Tooling: uv, `pyproject.toml`, pytest, ruff, Python 3.12 oder neuer.
+- Tooling: uv, `pyproject.toml`, pytest, sast-hub (ruff, mypy, semgrep), Python 3.12 oder neuer.
 - Regionen-Statistik generisch (ein Land oder länderübergreifend), in der Seite vorerst nur für Schottland (`GB-SCT`). „Aus Schottland“ heißt: aufgelöste Brennerei mit exakt `country == "GB-SCT"`; Brennereien mit `GB` oder Flaschen ohne Brennerei-Eintrag zählen nicht. Regionen werden ohne Groß-/Kleinschreibung verglichen und gehören immer zu ihrem Land; länderübergreifend lautet die Zeile „Land, Region“, länderspezifisch nur „Region“. Der Titel kommt aus einem einzigen Locale-Schlüssel, das Land wird dynamisch ergänzt. Eine Tabelle erscheint nur, wenn die Auswahl mindestens eine Flasche aus dem Land enthält. Weitere Länder über `REGION_STATS_COUNTRIES`.
 - **Nicht enthalten:** FastAPI-App, `MongoRepository`, Import-Skript für Mongo, Filter im Browser, englische Inhalte, Statistik pro Gruppe, mehrstufige Gruppen, Gruppen, die über mehrere Sets hinweg wiederverwendet werden, Anzeige der Regionen-Statistik für weitere Länder oder länderübergreifend, Normalisierung von Regionsnamen über Groß-/Kleinschreibung hinaus.
 
