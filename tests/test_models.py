@@ -128,6 +128,4 @@ def test_tasting_set_name_is_localized():
     )
     assert ts.names["en"] == "Advent calendar"
     with pytest.raises(ValidationError):
-        TastingSet.model_validate(
-            {"_id": "advent", "names": {"en": "Advent calendar"}, "members": []}
-        )
+        TastingSet.model_validate({"_id": "advent", "names": {"en": "Advent calendar"}, "members": []})

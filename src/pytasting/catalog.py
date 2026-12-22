@@ -102,8 +102,7 @@ class Catalog:
         if tasting_set.groups is None:
             return [ResolvedGroup(None, self.resolve_set(set_id))]
         return [
-            ResolvedGroup(group, [self.resolve(tasting_set, m) for m in group.members])
-            for group in tasting_set.groups
+            ResolvedGroup(group, [self.resolve(tasting_set, m) for m in group.members]) for group in tasting_set.groups
         ]
 
     def resolve_member(self, fqn: str) -> ResolvedMember:

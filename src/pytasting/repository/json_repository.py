@@ -117,9 +117,7 @@ class JsonRepository:
             document = model.model_validate(entry)
         except ValidationError as exc:
             for code, message in _format_pydantic_errors(exc):
-                self._errors.append(
-                    LoadError(code, collection, f"entry {index}: {message}", shown, object_id)
-                )
+                self._errors.append(LoadError(code, collection, f"entry {index}: {message}", shown, object_id))
             return
         key = (collection, document.id)
         if key in self._sources:
@@ -127,8 +125,7 @@ class JsonRepository:
                 LoadError(
                     "DUPLICATE_ID",
                     collection,
-                    f"entry {index}: duplicate _id '{document.id}' "
-                    f"(first defined in {self._sources[key]})",
+                    f"entry {index}: duplicate _id '{document.id}' (first defined in {self._sources[key]})",
                     shown,
                     document.id,
                 )

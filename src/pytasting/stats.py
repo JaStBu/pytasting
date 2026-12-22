@@ -20,7 +20,7 @@ SCOTLAND = "GB-SCT"
 #: Countries (exact codes) that get a region table in reports; ``None`` means all countries.
 REGION_STATS_COUNTRIES: tuple[str | None, ...] = (SCOTLAND,)
 #: Shown instead of the region in cross-country labels when a distillery has no region.
-MISSING_REGION = "–"
+MISSING_REGION = "\u2013"  # EN DASH
 
 
 @dataclass(frozen=True)
@@ -64,9 +64,7 @@ class Totals:
     distinct_spirits: int
 
 
-def selected_members(
-    catalog: Catalog, set_ids: Iterable[str] | None = None
-) -> list[ResolvedMember]:
+def selected_members(catalog: Catalog, set_ids: Iterable[str] | None = None) -> list[ResolvedMember]:
     """All resolved members of the selected sets (all sets if ``set_ids`` is ``None``)."""
     ids = list(catalog.tasting_sets) if set_ids is None else list(set_ids)
     return [member for set_id in ids for member in catalog.resolve_set(set_id)]
@@ -141,7 +139,7 @@ def count_by_region(
     ``<country name>, <region>``, with the country name localized with ``lang``.
 
     Regions are compared case-insensitively; the label uses the first spelling found. A missing
-    region is grouped under ``unknown`` (one country) or shown as ``<country name>, –`` (across
+    region is grouped under ``unknown`` (one country) or shown as ``<country name>, MISSING_REGION`` (across
     countries); across countries, bottles without distillery entry count as ``unknown``.
     Returns an empty list if no bottle matches.
     """
@@ -169,9 +167,7 @@ def count_by_region(
     return _count(members, group)
 
 
-def repeated_spirits(
-    catalog: Catalog, set_ids: Iterable[str] | None = None
-) -> list[RepeatedSpirit]:
+def repeated_spirits(catalog: Catalog, set_ids: Iterable[str] | None = None) -> list[RepeatedSpirit]:
     """Spirits occurring more than once, within one set or across several sets."""
     fqns: dict[str, list[str]] = {}
     sets: dict[str, list[str]] = {}

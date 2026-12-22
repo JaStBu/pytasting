@@ -79,8 +79,8 @@ def _region_catalog(tmp_path, ardbeg, nonino):
 
 def test_count_by_region_across_countries(catalog):
     assert as_tuples(stats.count_by_region(catalog, lang="de")) == [
-        ("country:GB", "Vereinigtes Königreich, –", 3),
-        ("country:IT", "Italien, –", 1),
+        ("country:GB", f"Vereinigtes Königreich, {stats.MISSING_REGION}", 3),
+        ("country:IT", f"Italien, {stats.MISSING_REGION}", 1),
         ("unknown", "unknown", 1),
     ]
 
@@ -106,15 +106,11 @@ def test_count_by_region_filters_by_exact_country(tmp_path):
         {"country": "GB-SCT", "region": "Islay"},
         {"country": "IT", "region": "Friuli"},
     )
-    assert as_tuples(stats.count_by_region(catalog, country=stats.SCOTLAND)) == [
-        ("region:GB-SCT:islay", "Islay", 3)
-    ]
+    assert as_tuples(stats.count_by_region(catalog, country=stats.SCOTLAND)) == [("region:GB-SCT:islay", "Islay", 3)]
     assert as_tuples(stats.count_by_region(catalog, ["advent-2025"], stats.SCOTLAND)) == [
         ("region:GB-SCT:islay", "Islay", 1)
     ]
-    assert as_tuples(stats.count_by_region(catalog, country="IT")) == [
-        ("region:IT:friuli", "Friuli", 1)
-    ]
+    assert as_tuples(stats.count_by_region(catalog, country="IT")) == [("region:IT:friuli", "Friuli", 1)]
     assert stats.count_by_region(catalog, country="GB") == []
     assert as_tuples(stats.count_by_region(catalog, lang="de")) == [
         ("region:GB-SCT:islay", "Schottland, Islay", 3),
@@ -161,8 +157,8 @@ def test_build_report_region_countries(catalog, monkeypatch):
         stats.RegionStats(
             None,
             [
-                stats.CountEntry("country:GB", "Vereinigtes Königreich, –", 3),
-                stats.CountEntry("country:IT", "Italien, –", 1),
+                stats.CountEntry("country:GB", f"Vereinigtes Königreich, {stats.MISSING_REGION}", 3),
+                stats.CountEntry("country:IT", f"Italien, {stats.MISSING_REGION}", 1),
                 stats.CountEntry("unknown", "unknown", 1),
             ],
         ),

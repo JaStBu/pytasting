@@ -71,9 +71,7 @@ def cmd_build(args: argparse.Namespace) -> int:
         print(f"warning: {message}", file=sys.stderr)
     try:
         repo = JsonRepository(args.data)
-        written = build(
-            repo, args.out, base_url=args.base_url, languages=args.languages, imprint=imprint
-        )
+        written = build(repo, args.out, base_url=args.base_url, languages=args.languages, imprint=imprint)
     except (FileNotFoundError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
@@ -98,9 +96,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     validate_parser = subparsers.add_parser("validate", help="validate the data directory")
     validate_parser.add_argument("--data", type=Path, default=Path(DEFAULT_DATA_DIR))
-    validate_parser.add_argument(
-        "--strict", action="store_true", help="treat warnings as errors (exit code 1)"
-    )
+    validate_parser.add_argument("--strict", action="store_true", help="treat warnings as errors (exit code 1)")
     validate_parser.set_defaults(func=cmd_validate)
 
     build_parser_ = subparsers.add_parser("build", help="generate the static site")
@@ -127,4 +123,5 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command is None:
         parser.print_help()
         return 0
-    return args.func(args)
+    exit_code: int = args.func(args)
+    return exit_code

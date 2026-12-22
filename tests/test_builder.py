@@ -112,9 +112,7 @@ def test_scotland_region_stats_only_for_sets_with_scottish_members(tmp_path):
         "names": {"de": "Grappa 2026"},
         "members": [{"member_id": "1", "spirit_id": "nonino-grappa"}],
     }
-    root = make_data_dir(
-        tmp_path / "data", distilleries=distilleries, tasting_sets=[*TASTING_SETS, grappa_set]
-    )
+    root = make_data_dir(tmp_path / "data", distilleries=distilleries, tasting_sets=[*TASTING_SETS, grappa_set])
     out = tmp_path / "dist"
     build(JsonRepository(root), out, languages=["de", "en"])
     title = "Flaschen pro Region (Schottland)"
@@ -141,6 +139,7 @@ def test_region_stats_hidden_without_members_from_country(data_dir, tmp_path):
 
 def test_region_stats_title_and_labels_for_countries_and_across(tmp_path, monkeypatch):
     from conftest import DISTILLERIES, make_data_dir
+
     from pytasting import stats
 
     distilleries = [
@@ -222,9 +221,7 @@ def test_html_is_escaped(data_dir, tmp_path):
     evil = {**SPIRITS[0], "name": "<script>alert(1)</script>"}
     root = make_data_dir(tmp_path / "evil", spirits=[evil, *SPIRITS[1:]])
     build(JsonRepository(root), tmp_path / "dist")
-    html = (tmp_path / "dist" / "de" / "sets" / "advent-2025" / "index.html").read_text(
-        encoding="utf-8"
-    )
+    html = (tmp_path / "dist" / "de" / "sets" / "advent-2025" / "index.html").read_text(encoding="utf-8")
     assert "<script>alert" not in html
     assert "&lt;script&gt;" in html
 
@@ -268,9 +265,7 @@ def test_imprint_page_uses_environment_values(data_dir, tmp_path, monkeypatch, c
     assert 'href="mailto:erika@example.org"' in de
     assert "Telefon" not in de
     assert "Legal notice" in (out / "en" / "imprint" / "index.html").read_text(encoding="utf-8")
-    assert 'href="/de/imprint/">Impressum</a>' in (out / "de" / "index.html").read_text(
-        encoding="utf-8"
-    )
+    assert 'href="/de/imprint/">Impressum</a>' in (out / "de" / "index.html").read_text(encoding="utf-8")
 
 
 def test_privacy_page_names_controller_and_is_linked(data_dir, tmp_path, monkeypatch, capsys):
@@ -285,9 +280,7 @@ def test_privacy_page_names_controller_and_is_linked(data_dir, tmp_path, monkeyp
     assert "Erika Mustermann" in de
     assert 'href="mailto:erika@example.org"' in de
     assert "Privacy policy" in (out / "en" / "privacy" / "index.html").read_text(encoding="utf-8")
-    assert 'href="/de/privacy/">Datenschutz</a>' in (out / "de" / "index.html").read_text(
-        encoding="utf-8"
-    )
+    assert 'href="/de/privacy/">Datenschutz</a>' in (out / "de" / "index.html").read_text(encoding="utf-8")
 
 
 def test_missing_imprint_warns_or_fails_on_request(data_dir, tmp_path, monkeypatch, capsys):
@@ -302,6 +295,4 @@ def test_missing_imprint_warns_or_fails_on_request(data_dir, tmp_path, monkeypat
 
     assert main(args) == 0
     assert "warning" in capsys.readouterr().err
-    assert "nicht konfiguriert" in (out / "de" / "imprint" / "index.html").read_text(
-        encoding="utf-8"
-    )
+    assert "nicht konfiguriert" in (out / "de" / "imprint" / "index.html").read_text(encoding="utf-8")
