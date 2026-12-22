@@ -335,7 +335,7 @@ F. **Tests:** `tests/test_groups.py` (Modell, Laden, Catalog, Statistik, Seite),
       4. `uv run pytest --cov=pytasting --cov-report=term-missing --cov-report=markdown-append:$GITHUB_STEP_SUMMARY`: zeigt die Coverage-Tabelle in der Job-Summary; kein Mindestwert.
       5. `uv run pytasting validate`: Warnungen erscheinen als Annotation, der Job bleibt grün.
       6. `uv run pytasting build --out dist` als Probe-Build.
-    - Job `sast`: wiederverwendbarer sast-hub-Workflow (ruff, ruff-format, mypy auf `src`, semgrep), Konfiguration in `sast.json`.
+    - Job `sast`: installiert die sast-hub-CLI in der Version aus `tools.json` (Renovate-Preset `tools-json`) und führt ruff, ruff-format, mypy auf `src` und semgrep aus, Konfiguration in `sast.json`. Den wiederverwendbaren Workflow des privaten sast-hub kann das öffentliche Repo nicht aufrufen.
 21. `.github/workflows/pages.yml`:
     - Läuft bei `push` auf `main` und lässt sich zusätzlich von Hand starten (`workflow_dispatch`).
     - Berechtigungen: `contents: read`, `pages: write`, `id-token: write`.
@@ -366,6 +366,7 @@ Alle Dateien sind neu.
 
 - `pyproject.toml` – Abhängigkeiten, Einstiegspunkt, Konfiguration für pytest (ohne ruff)
 - `sast.json` – Konfiguration für sast-hub (ruff, ruff-format, mypy, semgrep)
+- `tools.json` – gepinnte sast-hub-Version für CI (Renovate)
 - `src/pytasting/models.py` – `Document`, `Category`, `Distillery`, `Spirit`, `SetMember`, `TastingSet`
 - `src/pytasting/repository/base.py` – Protocol `Repository`, `COLLECTIONS`
 - `src/pytasting/repository/json_repository.py` – `JsonRepository`

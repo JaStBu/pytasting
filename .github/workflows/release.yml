@@ -1,12 +1,12 @@
 name: Release
 
 # Two-step release that works with a protected `main` (pull request and required checks
-# `code-test` and `sast / report`) and needs no extra secrets:
+# `code-test` and `sast`) and needs no extra secrets:
 #
 # 1. Run this workflow manually (Actions -> Release -> Run workflow) and pick the part of the
 #    version to bump. It opens the pull request "Release vX.Y.Z" from the branch
 #    `release/vX.Y.Z` (version bump in pyproject.toml and uv.lock) and starts ci.yml on that branch.
-# 2. Merge the pull request once `code-test` and `sast / report` are green. After the `secops`
+# 2. Merge the pull request once `code-test` and `sast` are green. After the `secops`
 #    workflow succeeds on the push to `main`, this workflow tags the merge commit as vX.Y.Z and
 #    creates the GitHub release with wheel, sdist, and product SBOM attached.
 #
