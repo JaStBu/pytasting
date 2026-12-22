@@ -1,9 +1,9 @@
 """Tests for the optional sub-groups of tasting sets (models, loading, catalog, stats, site)."""
 
 import pytest
+from conftest import GROUPED_SET, TASTING_SETS, flat_version, make_data_dir
 from pydantic import ValidationError
 
-from conftest import GROUPED_SET, TASTING_SETS, flat_version, make_data_dir
 from pytasting import stats
 from pytasting.catalog import Catalog
 from pytasting.models import SetGroup, TastingSet
@@ -120,9 +120,7 @@ def test_dump_roundtrip_keeps_groups():
 def test_repository_reports_group_errors_with_own_codes(tmp_path):
     sets = [
         tasting_set(_id="dup-group", groups=[group("a", [member("1")]), group("a", [member("2")])]),
-        tasting_set(
-            _id="dup-member", groups=[group("a", [member("1")]), group("b", [member("1")])]
-        ),
+        tasting_set(_id="dup-member", groups=[group("a", [member("1")]), group("b", [member("1")])]),
         tasting_set(_id="both", members=[member("1")], groups=[group("a", [member("2")])]),
     ]
     repo = JsonRepository(make_data_dir(tmp_path / "data", tasting_sets=sets))
@@ -187,9 +185,7 @@ def test_resolve_member_in_group(catalog):
 
 
 def test_stats_are_identical_for_grouped_and_flat_set(tmp_path):
-    grouped = Catalog.from_repository(
-        JsonRepository(make_data_dir(tmp_path / "a", tasting_sets=[GROUPED_SET]))
-    )
+    grouped = Catalog.from_repository(JsonRepository(make_data_dir(tmp_path / "a", tasting_sets=[GROUPED_SET])))
     flat = Catalog.from_repository(
         JsonRepository(make_data_dir(tmp_path / "b", tasting_sets=[flat_version(GROUPED_SET)]))
     )

@@ -31,9 +31,7 @@ class Issue:
     object_id: str | None = None
 
 
-def _spirit_issue(
-    repo: Repository, spirit: Spirit, severity: Severity, code: str, message: str
-) -> Issue:
+def _spirit_issue(repo: Repository, spirit: Spirit, severity: Severity, code: str, message: str) -> Issue:
     return Issue(
         severity,
         code,
@@ -92,8 +90,7 @@ def _check_spirits(repo: Repository) -> list[Issue]:
                         spirit,
                         Severity.WARNING,
                         "MISSING_DISTILLERY_ENTRY",
-                        f"distillery '{spirit.distillery_name}' has no entry in the "
-                        "distillery list",
+                        f"distillery '{spirit.distillery_name}' has no entry in the distillery list",
                     )
                 )
     return issues
@@ -135,9 +132,7 @@ def _check_tasting_sets(repo: Repository) -> list[Issue]:
 
 def validate(repo: Repository) -> list[Issue]:
     """Return all issues of the data held by ``repo`` (empty list = everything is fine)."""
-    issues = [
-        Issue(Severity.ERROR, e.code, e.message, e.file, e.object_id) for e in repo.load_errors
-    ]
+    issues = [Issue(Severity.ERROR, e.code, e.message, e.file, e.object_id) for e in repo.load_errors]
     issues += _check_spirits(repo)
     issues += _check_tasting_sets(repo)
     return issues

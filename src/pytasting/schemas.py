@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 from pydantic import TypeAdapter
 
@@ -16,7 +17,8 @@ def generate_schemas() -> dict[str, dict]:
     """JSON Schema per collection; a data file holds one document or a list of documents."""
     schemas = {}
     for collection, model in COLLECTIONS.items():
-        schema = TypeAdapter(model | list[model]).json_schema(by_alias=True)
+        document_type: Any = model | list[model]  # type: ignore[valid-type]
+        schema = TypeAdapter(document_type).json_schema(by_alias=True)
         schemas[collection] = {
             "$schema": "https://json-schema.org/draft/2020-12/schema",
             "title": f"{collection} file",

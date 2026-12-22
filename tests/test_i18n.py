@@ -36,8 +36,7 @@ def test_all_locales_have_same_keys_as_default():
     for path in sorted(DEFAULT_LOCALES_DIR.glob("*.json")):
         keys = set(Translator(path.stem)._strings)
         assert keys == default_keys, (
-            f"{path.name}: missing {sorted(default_keys - keys)}, "
-            f"unexpected {sorted(keys - default_keys)}"
+            f"{path.name}: missing {sorted(default_keys - keys)}, unexpected {sorted(keys - default_keys)}"
         )
 
 

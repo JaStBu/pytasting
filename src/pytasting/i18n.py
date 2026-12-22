@@ -31,16 +31,15 @@ class Translator:
         self.lang = lang
         locales_dir = Path(locales_dir)
         self._strings = self._load(locales_dir, lang)
-        self._fallback = (
-            self._load(locales_dir, DEFAULT_LANGUAGE) if lang != DEFAULT_LANGUAGE else {}
-        )
+        self._fallback = self._load(locales_dir, DEFAULT_LANGUAGE) if lang != DEFAULT_LANGUAGE else {}
 
     @staticmethod
     def _load(locales_dir: Path, lang: str) -> dict[str, str]:
         path = locales_dir / f"{lang}.json"
         if not path.is_file():
             raise FileNotFoundError(f"locale file not found: {path}")
-        return json.loads(path.read_text(encoding="utf-8"))
+        strings: dict[str, str] = json.loads(path.read_text(encoding="utf-8"))
+        return strings
 
     def t(self, key: str, **values: object) -> str:
         text = self._strings.get(key)
@@ -71,11 +70,12 @@ def country_name(code: str, lang: str) -> str:
         subdivision = pycountry.subdivisions.get(code=code)
         if subdivision is None:
             return code
-        name = subdivision.name
+        name: str = subdivision.name
         translated = _subdivision_translations(lang).gettext(name)
         if translated != name:
             return translated
         # pycountry annotates Wales as "Wales [Cymru GB-CYM]".  With a language that has no
         # translation, remove that ISO metadata instead of exposing it in the generated page.
         return name.partition(" [")[0]
-    return Locale.parse(lang).territories.get(code, code)
+    territory: str = Locale.parse(lang).territories.get(code, code)
+    return territory

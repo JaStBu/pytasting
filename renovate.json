@@ -2,6 +2,7 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "github>JaStBu/dependency-hub:python-uv",
-    "github>JaStBu/dependency-hub:github-actions"
+    "github>JaStBu/dependency-hub:github-actions",
+    "github>JaStBu/dependency-hub:tools-json"
   ]
 }

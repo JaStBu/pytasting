@@ -3,7 +3,8 @@ name: CI
 # Runs for pull requests (created, new commits pushed, reopened) and for pushes to main.
 # release.yml starts it manually (workflow_dispatch) for the release pull request, because
 # pull requests created with the GITHUB_TOKEN do not trigger the pull_request event.
-# The run attaches the check `code-test` to the branch head, so the required check is satisfied.
+# The run attaches the checks `code-test` and `sast` to the branch head, so the required
+# checks are satisfied.
 on:
   pull_request:
     types: [opened, synchronize, reopened]
@@ -27,12 +28,6 @@ jobs:
 
       - name: Install dependencies
         run: uv sync --locked
-
-      - name: Lint
-        run: uv run ruff check
-
-      - name: Check formatting
-        run: uv run ruff format --check
 
       # Coverage is reported in the job summary and pull request comment; no coverage threshold is enforced.
       - name: Unit tests
@@ -58,3 +53,54 @@ jobs:
         uses: marocchino/sticky-pull-request-comment@c3e6139e1aa911ef0265c0fbefdcf036f68acdfe # v4.0.2
         with:
           path: code-coverage-results.md
+
+  sast:
+    # sast-hub CLI: ruff, ruff-format, mypy (src) and semgrep, configured in sast.json.
+    # The private JaStBu/sast-hub cannot be called as a reusable workflow from this public
+    # repository, so the job installs the CLI itself. The version is pinned in tools.json
+    # (updated by Renovate). The secret SAST_HUB_TOKEN provides read access to sast-hub.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: Install sast-hub
+        env:
+          HUB_TOKEN: ${{ secrets.SAST_HUB_TOKEN }}
+        run: |
+          if [ -z "$HUB_TOKEN" ]; then
+            echo "::error::Secret SAST_HUB_TOKEN is not available (fork pull request?)."
+            exit 1
+          fi
+          version="$(jq -er '."sast-hub".version' tools.json)"
+          auth="$(printf 'x-access-token:%s' "$HUB_TOKEN" | base64 | tr -d '\n')"
+          echo "::add-mask::$auth"
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0="http.https://github.com/JaStBu/sast-hub.extraheader"
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic ${auth}"
+          uv tool install --quiet --python 3.13 "sast-hub @ git+https://github.com/JaStBu/sast-hub@${version}"
+          uv tool dir --bin >> "$GITHUB_PATH"
+
+      - id: run
+        name: Run sast-hub
+        run: |
+          status=0
+          sast-hub run --setup --github || status=$?
+          cp "$GITHUB_STEP_SUMMARY" "$RUNNER_TEMP/sast-hub-report.md"
+          echo "report=$RUNNER_TEMP/sast-hub-report.md" >> "$GITHUB_OUTPUT"
+          exit "$status"
+
+      - name: Add sast-hub PR Comment
+        if: >-
+          always() && steps.run.outputs.report != '' && github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository
+        uses: marocchino/sticky-pull-request-comment@c3e6139e1aa911ef0265c0fbefdcf036f68acdfe # v4.0.2
+        with:
+          header: sast-hub
+          path: ${{ steps.run.outputs.report }}

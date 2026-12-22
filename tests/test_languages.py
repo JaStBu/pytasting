@@ -25,13 +25,8 @@ def test_default_language_is_not_hardcoded():
             continue
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
         for node in ast.walk(tree):
-            if (
-                isinstance(node, ast.Constant)
-                and isinstance(node.value, str)
-                and node.value == DEFAULT_LANGUAGE
-            ):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value == DEFAULT_LANGUAGE:
                 findings.append(f"{path.relative_to(package_dir)}:{node.lineno}")
     assert findings == [], (
-        f"hard-coded default language {DEFAULT_LANGUAGE!r} found, "
-        f"use pytasting.languages.DEFAULT_LANGUAGE: {findings}"
+        f"hard-coded default language {DEFAULT_LANGUAGE!r} found, use pytasting.languages.DEFAULT_LANGUAGE: {findings}"
     )

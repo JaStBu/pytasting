@@ -98,14 +98,9 @@ def build(
         raise ValueError("at least one language is required")
     default_locale = Path(locales_dir) / f"{DEFAULT_LANGUAGE}.json"
     if not default_locale.is_file():
-        raise FileNotFoundError(
-            f"locale file for default language '{DEFAULT_LANGUAGE}' not found: {default_locale}"
-        )
+        raise FileNotFoundError(f"locale file for default language '{DEFAULT_LANGUAGE}' not found: {default_locale}")
     if DEFAULT_LANGUAGE not in languages:
-        raise ValueError(
-            f"default language '{DEFAULT_LANGUAGE}' must be built "
-            f"(languages: {', '.join(languages)})"
-        )
+        raise ValueError(f"default language '{DEFAULT_LANGUAGE}' must be built (languages: {', '.join(languages)})")
 
     imprint = imprint or Imprint()
     catalog = Catalog.from_repository(repo)
@@ -142,9 +137,7 @@ def build(
 
         lang_dir = out / lang
         entries = [
-            SetListEntry(
-                ts.id, localized(ts.names, lang), ts.year, len(ts.all_members), len(ts.groups or [])
-            )
+            SetListEntry(ts.id, localized(ts.names, lang), ts.year, len(ts.all_members), len(ts.groups or []))
             for ts in catalog.tasting_sets.values()
         ]
         overall = build_report(catalog, None, lang)

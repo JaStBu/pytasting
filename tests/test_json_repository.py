@@ -1,6 +1,6 @@
 import pytest
-
 from conftest import SPIRITS, make_data_dir, write_json
+
 from pytasting.repository.json_repository import JsonRepository
 
 
