@@ -1,3 +1,8 @@
 {
-  "sast-hub": { "datasource": "github-tags", "packageName": "JaStBu/sast-hub", "version": "v1.3.0" }
+  "sast-hub": {
+    "datasource": "github-tags",
+    "packageName": "JaStBu/sast-hub",
+    "digest": "0fced9d093ca296fa332a598c2254b17b5ffa2e1",
+    "version": "v1.3.0"
+  }
 }
