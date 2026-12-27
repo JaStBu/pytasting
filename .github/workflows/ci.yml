@@ -78,13 +78,13 @@ jobs:
             echo "::error::Secret SAST_HUB_TOKEN is not available (fork pull request?)."
             exit 1
           fi
-          version="$(jq -er '."sast-hub".version' tools.json)"
+          digest="$(jq -er '."sast-hub".digest' tools.json)"
           auth="$(printf 'x-access-token:%s' "$HUB_TOKEN" | base64 | tr -d '\n')"
           echo "::add-mask::$auth"
           export GIT_CONFIG_COUNT=1
           export GIT_CONFIG_KEY_0="http.https://github.com/JaStBu/sast-hub.extraheader"
           export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic ${auth}"
-          uv tool install --quiet --python 3.13 "sast-hub @ git+https://github.com/JaStBu/sast-hub@${version}"
+          uv tool install --quiet --python 3.13 "sast-hub @ git+https://github.com/JaStBu/sast-hub@${digest}"
           uv tool dir --bin >> "$GITHUB_PATH"
 
       - id: run
