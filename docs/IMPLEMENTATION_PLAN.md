@@ -335,7 +335,7 @@ F. **Tests:** `tests/test_groups.py` (Modell, Laden, Catalog, Statistik, Seite),
       4. `uv run pytest --cov=pytasting --cov-report=term-missing --cov-report=markdown-append:$GITHUB_STEP_SUMMARY`: zeigt die Coverage-Tabelle in der Job-Summary; kein Mindestwert.
       5. `uv run pytasting validate`: Warnungen erscheinen als Annotation, der Job bleibt grün.
       6. `uv run pytasting build --out dist` als Probe-Build.
-    - Job `sast`: installiert die sast-hub-CLI in der Version aus `tools.json` (Renovate-Preset `tools-json`) und führt ruff, ruff-format, mypy auf `src` und semgrep aus, Konfiguration in `sast.json`. Den wiederverwendbaren Workflow des privaten sast-hub kann das öffentliche Repo nicht aufrufen.
+    - Job `sast`: installiert die sast-hub-CLI über den in `tools.json` für die Renovate-gepflegte Version gepinnten Digest (`tools-json`) und führt ruff, ruff-format, mypy auf `src` und semgrep aus, Konfiguration in `sast.json`. Den wiederverwendbaren Workflow des privaten sast-hub kann das öffentliche Repo nicht aufrufen.
 21. `.github/workflows/pages.yml`:
     - Läuft bei `push` auf `main` und lässt sich zusätzlich von Hand starten (`workflow_dispatch`).
     - Berechtigungen: `contents: read`, `pages: write`, `id-token: write`.
